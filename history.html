@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Receipt History</title>
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="glow"></div>
+
+      <header class="hero">
+        <div class="hero-row">
+          <div class="pill">Receipt Studio</div>
+          <a class="secondary link-btn" href="index.html">Back to Generator</a>
+        </div>
+        <h1>Receipt History</h1>
+        <p>Search, sort, and download previous receipts instantly.</p>
+      </header>
+
+      <main class="content content-single">
+        <section class="card toolbar-card">
+          <div class="toolbar">
+            <div class="search-row">
+              <label for="searchInput">Search any field</label>
+              <input
+                id="searchInput"
+                type="search"
+                placeholder="Receipt no, name, address, amount, purpose..."
+              />
+              <div class="search-actions">
+                <button id="clearSearch" type="button" class="ghost">Clear</button>
+                <button id="sortToggle" type="button" class="secondary sort-toggle">Sort</button>
+              </div>
+            </div>
+            <div class="sort-panel" id="sortPanel">
+              <label for="sortSelect">Sort by</label>
+              <div class="inline">
+                <select id="sortSelect">
+                  <option value="createdAt">Date Created</option>
+                  <option value="date">Date Given</option>
+                  <option value="receiptNo">Receipt No</option>
+                  <option value="billedTo">Billed To</option>
+                  <option value="amount">Amount</option>
+                </select>
+                <button id="sortDirectionBtn" type="button" class="secondary">Descending</button>
+              </div>
+            </div>
+            <div class="status-row">
+              <span id="historyStatus" class="status">Loading receipts…</span>
+              <span id="historyCount" class="tag">0 items</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card table-card">
+          <div class="table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th data-key="receiptNo" class="sortable">Receipt No</th>
+                  <th data-key="date" class="sortable">Date Given</th>
+                  <th data-key="createdAt" class="sortable">Date Created</th>
+                  <th data-key="billedTo" class="sortable">Billed To</th>
+                  <th data-key="amount" class="sortable">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+          <div id="emptyState" class="empty-state hidden">
+            No receipts yet. Create your first one from the generator.
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://unpkg.com/@pdf-lib/fontkit@0.0.4/dist/fontkit.umd.min.js"></script>
+    <script type="module" src="assets/history.js"></script>
+  </body>
+</html>
