@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Receipt Studio</title>
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="glow"></div>
+
+      <header class="hero">
+        <div class="pill">Receipt Studio</div>
+        <h1>Payment Receipt Generator</h1>
+        <p>
+          Fill details, generate a receipt, and download instantly.
+          Works beautifully on mobile and desktop with a single tap.
+        </p>
+      </header>
+
+      <main class="content">
+        <section class="card form-card">
+          <form id="receiptForm" autocomplete="off">
+            <div class="field" style="--d: 0ms;">
+              <label for="receiptNo">Receipt No (optional)</label>
+              <div class="inline">
+                <input id="receiptNo" name="receiptNo" type="text" placeholder="Auto-generated" />
+                <button id="generateReceipt" type="button" class="secondary">Generate</button>
+              </div>
+            </div>
+
+            <div class="field" style="--d: 80ms;">
+              <label for="date">Date (DD/MM/YYYY)</label>
+              <input id="date" name="date" type="text" placeholder="01/04/2026" />
+            </div>
+
+            <div class="field" style="--d: 160ms;">
+              <label for="billedTo">Billed To</label>
+              <input id="billedTo" name="billedTo" type="text" placeholder="Customer name" required />
+            </div>
+
+            <div class="field" style="--d: 240ms;">
+              <label for="address">Address</label>
+              <input id="address" name="address" type="text" placeholder="Customer address" required />
+            </div>
+
+            <div class="field" style="--d: 320ms;">
+              <label for="purpose">Purpose</label>
+              <input id="purpose" name="purpose" type="text" placeholder="Work description" required />
+            </div>
+
+            <div class="field" style="--d: 400ms;">
+              <label for="amount">Amount Received</label>
+              <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="25000" required />
+              <small id="amountHint">Will format as Rs. 00,00,000/-</small>
+            </div>
+
+            <div class="field" style="--d: 480ms;">
+              <label for="filename">Download File Name</label>
+              <input id="filename" name="filename" type="text" placeholder="filled_receipt_123456.pdf" />
+            </div>
+
+            <div class="actions" style="--d: 560ms;">
+              <button id="downloadBtn" type="submit" class="primary">Generate & Download</button>
+              <button id="clearBtn" type="button" class="ghost">Clear</button>
+            </div>
+
+            <div id="status" class="status">Ready</div>
+          </form>
+        </section>
+
+        <section class="card preview-card">
+          <div class="preview-header">
+            <h2>Live Preview</h2>
+            <span class="tag">PDF Snapshot</span>
+          </div>
+          <div class="preview">
+            <div>
+              <span class="label">Receipt No</span>
+              <strong id="previewReceipt">Auto</strong>
+            </div>
+            <div>
+              <span class="label">Date</span>
+              <strong id="previewDate">--/--/----</strong>
+            </div>
+            <div>
+              <span class="label">Billed To</span>
+              <strong id="previewBilled">--</strong>
+            </div>
+            <div>
+              <span class="label">Address</span>
+              <strong id="previewAddress">--</strong>
+            </div>
+            <div>
+              <span class="label">Purpose</span>
+              <strong id="previewPurpose">--</strong>
+            </div>
+            <div class="amount-row">
+              <span class="label">Amount</span>
+              <strong id="previewAmount">Rs. 0/-</strong>
+            </div>
+          </div>
+          <div class="tip">Tip: Leave receipt number empty to auto-generate.</div>
+        </section>
+      </main>
+    </div>
+
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://unpkg.com/@pdf-lib/fontkit@0.0.4/dist/fontkit.umd.min.js"></script>
+    <script src="assets/app.js"></script>
+  </body>
+</html>
