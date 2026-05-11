@@ -18,7 +18,6 @@ const billedTo = document.getElementById("billedTo");
 const address = document.getElementById("address");
 const purpose = document.getElementById("purpose");
 const amount = document.getElementById("amount");
-const filename = document.getElementById("filename");
 const statusEl = document.getElementById("status");
 
 const previewReceipt = document.getElementById("previewReceipt");
@@ -117,12 +116,6 @@ const updatePreview = () => {
   previewPurpose.textContent = purpose.value.trim() || "--";
   previewAmount.textContent = formatAmount(amount.value.trim());
 
-  if (!filename.value.trim()) {
-    const name = receiptNo.value.trim();
-    if (name) {
-      filename.value = `filled_receipt_${name}.pdf`;
-    }
-  }
 };
 
 const ensureDate = () => {
@@ -135,7 +128,6 @@ const clearForm = () => {
   form.reset();
   receiptNo.value = "";
   dateInput.value = todayString();
-  filename.value = "";
   setStatus("Cleared.");
   updatePreview();
 };
@@ -174,17 +166,30 @@ const parseLocalDate = (isoDate) => {
 
 const receiptNumberExists = async (value) => {
   if (!db) return false;
-  const q = query(collection(db, "receipts"), where("receiptNo", "==", value), limit(1));
-  const snapshot = await getDocs(q);
-  return !snapshot.empty;
+  try {
+    const q = query(collection(db, "receipts"), where("receiptNo", "==", value), limit(1));
+    const snapshot = await getDocs(q);
+    return !snapshot.empty;
+  } catch (err) {
+    console.error("Firestore Error (receiptNumberExists):", err);
+    // If we can't check, we return null to signify "unknown"
+    return null;
+  }
 };
 
 const generateUniqueReceiptNo = async (maxAttempts = 12) => {
   if (!db) return randomReceipt();
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const candidate = randomReceipt();
-    // Ensure random receipts are unique in Firestore.
     const exists = await receiptNumberExists(candidate);
+    
+    // If exists is true, it exists, try another.
+    // If exists is false, it's unique!
+    // If exists is null, Firestore is failing, return the random one anyway with a warning.
+    if (exists === null) {
+      console.warn("Could not verify uniqueness due to database error. Using random number.");
+      return candidate;
+    }
     if (!exists) return candidate;
   }
   throw new Error("Could not generate a unique receipt number. Try again.");
@@ -318,22 +323,34 @@ form.addEventListener("submit", async (event) => {
     amount: amount.value.trim(),
   };
 
-  const name = ensurePdfName(filename.value) || `filled_receipt_${payload.receipt_no}.pdf`;
+  const name = `Payment_Receipt_${payload.receipt_no}.pdf`;
 
   setStatus("Generating PDF...");
 
   try {
     const bytes = await buildPdf(payload);
+    
     if (!isFirebaseConfigured) {
       triggerDownload(bytes, name);
       setStatus("Downloaded. Add Firebase config to enable saving.", true);
       return;
     }
 
-    setStatus("Saving to Firestore...");
-    await saveReceiptToFirestore(payload);
-    triggerDownload(bytes, name);
-    setStatus("Saved & Downloaded.");
+    // Try to save, but download even if save fails
+    setStatus("Saving to database...");
+    try {
+      await saveReceiptToFirestore(payload);
+      triggerDownload(bytes, name);
+      setStatus("Saved & Downloaded.");
+    } catch (saveErr) {
+      console.error("Firestore Save Error:", saveErr);
+      triggerDownload(bytes, name);
+      const isPermission = saveErr.message?.toLowerCase().includes("permission");
+      const msg = isPermission 
+        ? "Permission Denied. Check Firestore Rules." 
+        : "Database Error. PDF downloaded anyway.";
+      setStatus(`Downloaded. (${msg})`, true);
+    }
   } catch (err) {
     const hint =
       window.location.protocol === "file:"
@@ -343,7 +360,7 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-[receiptNo, dateInput, billedTo, address, purpose, amount, filename].forEach((el) => {
+[receiptNo, dateInput, billedTo, address, purpose, amount].forEach((el) => {
   el.addEventListener("input", updatePreview);
 });
 
@@ -365,5 +382,16 @@ previewToggle.addEventListener("click", () => {
   previewToggle.textContent = isOpen ? "Hide Preview" : "Preview";
 });
 
-ensureDate();
-updatePreview();
+const autoInit = async () => {
+  ensureDate();
+  if (!receiptNo.value.trim()) {
+    try {
+      receiptNo.value = await generateUniqueReceiptNo();
+    } catch (err) {
+      receiptNo.value = randomReceipt();
+    }
+  }
+  updatePreview();
+};
+
+autoInit();

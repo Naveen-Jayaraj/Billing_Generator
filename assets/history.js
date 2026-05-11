@@ -1,5 +1,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
-import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  addDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+  getDoc,
+} from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
 
 const searchInput = document.getElementById("searchInput");
@@ -206,6 +215,9 @@ const renderTable = () => {
           <button class="secondary download-btn" data-action="download" data-id="${row.id}">
             Download
           </button>
+          <button class="ghost delete-btn" data-action="delete" data-id="${row.id}" style="color: #b9381a;">
+            Delete
+          </button>
         </div>
       </td>
     `;
@@ -268,7 +280,14 @@ const fetchReceipts = async () => {
     setStatus(`Loaded ${receipts.length} receipt${receipts.length === 1 ? "" : "s"}.`);
     applyFilters();
   } catch (err) {
-    setStatus(err?.message || "Failed to load receipts.", true);
+    console.error("Firestore Fetch Error:", err);
+    const isPermission = err.message?.toLowerCase().includes("permission");
+    const msg = isPermission 
+      ? "Permission Denied. Please check your Firestore Security Rules in the Firebase Console." 
+      : `Failed to load receipts: ${err.message || "Unknown error"}`;
+    setStatus(msg, true);
+    // Even if it fails, clear loading state
+    applyFilters(); 
   }
 };
 
@@ -346,6 +365,62 @@ const triggerDownload = (bytes, name) => {
   URL.revokeObjectURL(url);
 };
 
+const deleteReceipt = async (id) => {
+  const btn = document.querySelector(`[data-action="delete"][data-id="${id}"]`);
+  if (!btn) return;
+
+  // Simple "Click twice" confirmation logic
+  if (!btn.dataset.confirmed) {
+    btn.dataset.confirmed = "true";
+    btn.textContent = "Confirm Delete?";
+    btn.style.backgroundColor = "#b9381a";
+    btn.style.color = "white";
+    setTimeout(() => {
+      btn.dataset.confirmed = "";
+      btn.textContent = "Delete";
+      btn.style.backgroundColor = "";
+      btn.style.color = "#b9381a";
+    }, 3000);
+    return;
+  }
+
+  console.log("Starting deletion for:", id);
+  setStatus("Deleting...");
+  try {
+    const docRef = doc(db, "receipts", id);
+    const docSnap = await getDoc(docRef);
+
+    if (!docSnap.exists()) {
+      throw new Error("Receipt not found in database.");
+    }
+
+    const data = docSnap.data();
+
+    // 1. Move to deleted collection
+    console.log("Moving to archive...");
+    setStatus("Archiving...");
+    await addDoc(collection(db, "deleted"), {
+      ...data,
+      deletedAt: serverTimestamp(),
+      deletedFrom: "receipts",
+    });
+
+    // 2. Delete from original collection
+    console.log("Deleting original...");
+    setStatus("Removing original...");
+    await deleteDoc(docRef);
+
+    // 3. Update local state
+    receipts = receipts.filter((item) => item.id !== id);
+    console.log("Deletion complete.");
+    setStatus("Deleted & Archived successfully.");
+    applyFilters();
+  } catch (err) {
+    console.error("Delete Error:", err);
+    setStatus(`Failed to delete: ${err.message}`, true);
+  }
+};
+
 const downloadReceipt = async (row) => {
   setStatus(`Generating ${row.receiptNo || "receipt"}...`);
   try {
@@ -371,11 +446,17 @@ const downloadReceipt = async (row) => {
 };
 
 historyBody.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-action='download']");
-  if (button) {
-    const row = receipts.find((item) => item.id === button.dataset.id);
+  const downloadButton = event.target.closest("[data-action='download']");
+  if (downloadButton) {
+    const row = receipts.find((item) => item.id === downloadButton.dataset.id);
     if (!row) return;
     downloadReceipt(row);
+    return;
+  }
+
+  const deleteButton = event.target.closest("[data-action='delete']");
+  if (deleteButton) {
+    deleteReceipt(deleteButton.dataset.id);
     return;
   }
 
